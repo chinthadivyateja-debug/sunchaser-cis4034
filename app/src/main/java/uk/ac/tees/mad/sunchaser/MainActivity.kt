@@ -37,6 +37,7 @@ import uk.ac.tees.mad.sunchaser.screens.HistoryScreen
 import uk.ac.tees.mad.sunchaser.screens.SplashScreen
 import uk.ac.tees.mad.sunchaser.screens.TodayScreen
 import uk.ac.tees.mad.sunchaser.ui.theme.SunChaserTheme
+import uk.ac.tees.mad.sunchaser.view_models.ForecastViewModel
 import uk.ac.tees.mad.sunchaser.view_models.LightSensorViewModel
 
 // -------------------------------------------------------------
@@ -81,6 +82,7 @@ fun SunChaserApp() {
     // One shared ViewModel for the light sensor — created at app level so the
     // same instance survives when we switch tabs.
     val lightSensorViewModel: LightSensorViewModel = viewModel()
+    val forecastViewModel: ForecastViewModel = viewModel()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -121,7 +123,7 @@ fun SunChaserApp() {
             }
 
             composable(route = Routes.FORECAST) {
-                ForecastScreen()
+                ForecastScreen(viewModel = forecastViewModel)
             }
         }
     }
