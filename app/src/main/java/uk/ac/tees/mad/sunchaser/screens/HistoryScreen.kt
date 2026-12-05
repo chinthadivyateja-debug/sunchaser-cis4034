@@ -11,10 +11,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import uk.ac.tees.mad.sunchaser.data.GOAL_MINUTES
 import uk.ac.tees.mad.sunchaser.view_models.DayBar
 import uk.ac.tees.mad.sunchaser.view_models.HistoryViewModel
 
@@ -37,6 +39,9 @@ fun HistoryScreen(viewModel: HistoryViewModel) {
                 fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             BarChart(days)
+            Spacer(Modifier.height(8.dp))
+            Text("Dashed line = $GOAL_MINUTES min goal. Green = goal reached.",
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
             Column(horizontalAlignment = Alignment.Start) {
                 days.forEach { d ->
@@ -49,8 +54,9 @@ fun HistoryScreen(viewModel: HistoryViewModel) {
 
 @Composable
 private fun BarChart(days: List<DayBar>) {
-    val maxMinutes = (days.maxOfOrNull { it.minutes } ?: 1).coerceAtLeast(60)
-    val barColor = Color(0xFFFF9800)
+    val maxMinutes = (days.maxOfOrNull { it.minutes } ?: 1).coerceAtLeast(GOAL_MINUTES)
+    val orange = Color(0xFFFF9800)
+    val green = Color(0xFF388E3C)
 
     Box(Modifier.fillMaxWidth().height(220.dp)) {
         Canvas(Modifier.fillMaxSize()) {
@@ -62,11 +68,20 @@ private fun BarChart(days: List<DayBar>) {
             days.forEachIndexed { i, d ->
                 val h = (d.minutes / maxMinutes.toFloat()) * chartH
                 drawRect(
-                    color = barColor,
+                    color = if (d.minutes >= GOAL_MINUTES) green else orange,
                     topLeft = Offset(i * slot + (slot - barW) / 2f, chartH - h),
                     size = Size(barW, h)
                 )
             }
+
+            val goalY = chartH - (GOAL_MINUTES / maxMinutes.toFloat()) * chartH
+            drawLine(
+                color = Color.Gray,
+                start = Offset(0f, goalY),
+                end = Offset(chartW, goalY),
+                strokeWidth = 3f,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f))
+            )
         }
     }
 }

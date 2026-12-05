@@ -12,6 +12,7 @@
          COARSE location is used in Sprint 2 to send the user's area to Open-Meteo.
     -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!--
          Tell the Play Store this app expects (but does not require) a light sensor.

@@ -3,6 +3,7 @@ package uk.ac.tees.mad.sunchaser.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +16,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import uk.ac.tees.mad.sunchaser.BuildConfig
+import uk.ac.tees.mad.sunchaser.data.GOAL_MINUTES
+import uk.ac.tees.mad.sunchaser.data.goalProgress
+import uk.ac.tees.mad.sunchaser.data.goalReached
 import uk.ac.tees.mad.sunchaser.view_models.LightSensorState
 import uk.ac.tees.mad.sunchaser.view_models.LightSensorViewModel
 
@@ -24,6 +28,7 @@ private const val DIM = 500f
 @Composable
 fun TodayScreen(viewModel: LightSensorViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val todaySeconds by viewModel.todaySeconds.collectAsStateWithLifecycle()
 
     Column(
         Modifier.fillMaxSize().padding(24.dp),
@@ -31,6 +36,8 @@ fun TodayScreen(viewModel: LightSensorViewModel) {
         verticalArrangement = Arrangement.Center
     ) {
         Text("Today", fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(16.dp))
+        GoalProgress(todaySeconds)
         Spacer(Modifier.height(24.dp))
 
         when (val s = state) {
@@ -58,6 +65,20 @@ fun TodayScreen(viewModel: LightSensorViewModel) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun GoalProgress(seconds: Int) {
+    Text("${seconds / 60} of $GOAL_MINUTES min of bright light today", fontSize = 16.sp)
+    Spacer(Modifier.height(8.dp))
+    LinearProgressIndicator(
+        progress = { goalProgress(seconds) },
+        modifier = Modifier.fillMaxWidth().height(10.dp)
+    )
+    if (goalReached(seconds)) {
+        Spacer(Modifier.height(8.dp))
+        Text("Goal reached!", color = Color(0xFF388E3C), fontWeight = FontWeight.Bold)
     }
 }
 
