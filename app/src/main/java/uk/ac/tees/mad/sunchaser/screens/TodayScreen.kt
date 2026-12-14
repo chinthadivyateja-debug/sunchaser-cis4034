@@ -2,6 +2,8 @@ package uk.ac.tees.mad.sunchaser.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -26,18 +28,23 @@ private const val BRIGHT = 1000f
 private const val DIM = 500f
 
 @Composable
-fun TodayScreen(viewModel: LightSensorViewModel) {
+fun TodayScreen(viewModel: LightSensorViewModel, sunMinutesToday: Int?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val todaySeconds by viewModel.todaySeconds.collectAsStateWithLifecycle()
 
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text("Today", fontSize = 32.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         GoalProgress(todaySeconds)
+        if (sunMinutesToday != null) {
+            Spacer(Modifier.height(8.dp))
+            Text("Forecast: $sunMinutesToday min of sunshine expected today",
+                fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Spacer(Modifier.height(24.dp))
 
         when (val s = state) {

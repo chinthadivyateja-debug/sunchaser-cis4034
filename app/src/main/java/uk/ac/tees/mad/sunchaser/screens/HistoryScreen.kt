@@ -2,6 +2,8 @@ package uk.ac.tees.mad.sunchaser.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +27,7 @@ fun HistoryScreen(viewModel: HistoryViewModel) {
     val days by viewModel.lastSeven.collectAsStateWithLifecycle()
 
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("History", fontSize = 32.sp, fontWeight = FontWeight.Bold)
@@ -38,7 +40,7 @@ fun HistoryScreen(viewModel: HistoryViewModel) {
             Text("No data yet. Spend some time in bright light and come back!",
                 fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            BarChart(days)
+            BarChart(days.reversed())   // oldest day on the left
             Spacer(Modifier.height(8.dp))
             Text("Dashed line = $GOAL_MINUTES min goal. Green = goal reached.",
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

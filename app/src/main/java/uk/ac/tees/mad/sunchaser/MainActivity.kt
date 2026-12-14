@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -26,6 +27,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import uk.ac.tees.mad.sunchaser.screens.*
 import uk.ac.tees.mad.sunchaser.ui.theme.SunChaserTheme
+import uk.ac.tees.mad.sunchaser.view_models.ForecastState
 import uk.ac.tees.mad.sunchaser.view_models.ForecastViewModel
 import uk.ac.tees.mad.sunchaser.view_models.HistoryViewModel
 import uk.ac.tees.mad.sunchaser.view_models.LightSensorViewModel
@@ -57,6 +59,9 @@ fun SunChaserApp() {
     val forecastVm: ForecastViewModel = viewModel()
     val historyVm: HistoryViewModel = viewModel()
 
+    val forecast by forecastVm.state.collectAsStateWithLifecycle()
+    val sunToday = (forecast as? ForecastState.Success)?.forecast?.todaySunMinutes()
+
     val askNotifications = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {}
@@ -77,7 +82,7 @@ fun SunChaserApp() {
                     nav.navigate(Routes.TODAY) { popUpTo(Routes.SPLASH) { inclusive = true } }
                 }
             }
-            composable(Routes.TODAY) { TodayScreen(lightVm) }
+            composable(Routes.TODAY) { TodayScreen(lightVm, sunToday) }
             composable(Routes.HISTORY) { HistoryScreen(historyVm) }
             composable(Routes.FORECAST) { ForecastScreen(forecastVm) }
         }
