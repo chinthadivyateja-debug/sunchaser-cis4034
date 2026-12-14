@@ -8,11 +8,18 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import uk.ac.tees.mad.sunchaser.GoalNotifier
 import uk.ac.tees.mad.sunchaser.data.SunChaserDatabase
+import uk.ac.tees.mad.sunchaser.data.goalReached
 import java.time.LocalDate
 
 sealed class LightSensorState {
@@ -32,6 +39,20 @@ class LightSensorViewModel(app: Application) : AndroidViewModel(app), SensorEven
     )
     val state: StateFlow<LightSensorState> = _state
 
+    private val prefs = app.getSharedPreferences("sunchaser", Context.MODE_PRIVATE)
+
+    // the date is a flow so the total starts again from zero after midnight
+    private val today = MutableStateFlow(LocalDate.now().toString())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val todayRow = today.flatMapLatest { date ->
+        dao.secondsOn(date).map { date to (it ?: 0) }
+    }
+
+    val todaySeconds: StateFlow<Int> = todayRow
+        .map { it.second }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
     private var simLeft = 0
     private var lastSave = System.currentTimeMillis()
 
@@ -39,20 +60,35 @@ class LightSensorViewModel(app: Application) : AndroidViewModel(app), SensorEven
         lightSensor?.let {
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
         }
+        viewModelScope.launch {
+            while (true) {
+                today.value = LocalDate.now().toString()
+                delay(60_000)
+            }
+        }
+        viewModelScope.launch {
+            todayRow.collect { (date, seconds) ->
+                // only one notification per day
+                if (goalReached(seconds) && prefs.getString("goal_date", "") != date) {
+                    prefs.edit().putString("goal_date", date).apply()
+                    GoalNotifier.show(getApplication())
+                }
+            }
+        }
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
         if (event?.sensor?.type != Sensor.TYPE_LIGHT) return
+        if (simLeft > 0) return
 
-        val lux = if (simLeft > 0) 10_000f else event.values[0]
-        val simulated = simLeft > 0
-        _state.value = LightSensorState.Reading(lux, simulated)
+        val lux = event.values[0]
+        _state.value = LightSensorState.Reading(lux, false)
 
         // save bright-light seconds to the database at most once a second
         val now = System.currentTimeMillis()
         val elapsed = ((now - lastSave) / 1000).toInt()
         if (elapsed >= 1 && lux >= 1000f) {
-            viewModelScope.launch { dao.addSeconds(LocalDate.now().toString(), elapsed) }
+            viewModelScope.launch { dao.addSeconds(today.value, elapsed) }
             lastSave = now
         } else if (elapsed >= 1) {
             lastSave = now
@@ -67,6 +103,7 @@ class LightSensorViewModel(app: Application) : AndroidViewModel(app), SensorEven
             while (simLeft > 0) {
                 _state.value = LightSensorState.Reading(10_000f, true)
                 delay(1000)
+                dao.addSeconds(today.value, 1)
                 simLeft--
             }
             _state.value = LightSensorState.Reading(0f, false)

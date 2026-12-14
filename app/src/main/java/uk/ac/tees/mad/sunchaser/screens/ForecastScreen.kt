@@ -1,15 +1,24 @@
 package uk.ac.tees.mad.sunchaser.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import uk.ac.tees.mad.sunchaser.data.DailyForecast
 import uk.ac.tees.mad.sunchaser.view_models.ForecastState
@@ -18,13 +27,26 @@ import uk.ac.tees.mad.sunchaser.view_models.ForecastViewModel
 @Composable
 fun ForecastScreen(viewModel: ForecastViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val place by viewModel.place.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+    val askLocation = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> if (granted) viewModel.fetchForecast() }
+
+    LaunchedEffect(Unit) {
+        val permission = Manifest.permission.ACCESS_COARSE_LOCATION
+        if (ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED) {
+            askLocation.launch(permission)
+        }
+    }
 
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("Forecast", fontSize = 32.sp, fontWeight = FontWeight.Bold)
-        Text("Middlesbrough", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(place, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(24.dp))
 
         when (val s = state) {

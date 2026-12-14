@@ -10,7 +10,7 @@ interface OpenMeteoService {
         @Query("latitude") lat: Double,
         @Query("longitude") lon: Double,
         @Query("daily") daily: String = "sunrise,sunset,sunshine_duration,uv_index_max",
-        @Query("timezone") tz: String = "Europe/London",
+        @Query("timezone") tz: String = "auto",
         @Query("forecast_days") days: Int = 2
     ): ForecastResponse
 }
